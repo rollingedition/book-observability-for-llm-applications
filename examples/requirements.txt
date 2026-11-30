@@ -196,7 +196,7 @@ huey==3.5.4
     # via
     #   -r requirements.in
     #   mlflow
-huggingface-hub==2.4.0
+huggingface-hub==2.5.0
     # via tokenizers
 idna==3.20
     # via
