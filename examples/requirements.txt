@@ -183,7 +183,7 @@ httpcore2==2.16.2
     # via
     #   -r requirements.in
     #   httpx2
-httpx==0.28.1
+httpx==0.29.0
     # via -r requirements.in
 httpx2==2.16.2
     # via
