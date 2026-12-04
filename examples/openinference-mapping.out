@@ -1,4 +1,4 @@
-openinference-semantic-conventions version: 0.1.46
+openinference-semantic-conventions version: 0.1.47
 llm.model_name -> gen_ai.request.model
 llm.system -> gen_ai.provider.name
 llm.token_count.prompt -> gen_ai.usage.input_tokens
