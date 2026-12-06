@@ -297,7 +297,7 @@ numpy==2.5.5
     #   scikit-learn
     #   scipy
     #   skops
-openai==3.62.2
+openai==3.63.0
     # via -r requirements.in
 openinference-semantic-conventions==0.1.47
     # via -r requirements.in
