@@ -132,7 +132,7 @@ fsspec==2026.9.0
     # via
     #   -r requirements.in
     #   huggingface-hub
-genai-prices==0.2.5
+genai-prices==0.3.0
     # via -r requirements.in
 gitdb==4.0.12
     # via
