@@ -301,7 +301,7 @@ openai==3.63.0
     # via -r requirements.in
 openinference-semantic-conventions==0.1.48
     # via -r requirements.in
-opentelemetry-api==1.45.3
+opentelemetry-api==1.46.1
     # via
     #   -r requirements.in
     #   fastapi
@@ -323,11 +323,11 @@ opentelemetry-exporter-otlp-common==0.66b3
     # via
     #   -r requirements.in
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-common==1.45.3
+opentelemetry-exporter-otlp-proto-common==1.46.1
     # via
     #   -r requirements.in
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-http==1.45.3
+opentelemetry-exporter-otlp-proto-http==1.46.1
     # via -r requirements.in
 opentelemetry-instrumentation==0.66b3
     # via
@@ -336,14 +336,14 @@ opentelemetry-instrumentation==0.66b3
     #   opentelemetry-util-genai
 opentelemetry-instrumentation-genai-openai==1.3b0
     # via -r requirements.in
-opentelemetry-proto==1.45.3
+opentelemetry-proto==1.46.1
     # via
     #   -r requirements.in
     #   mlflow-skinny
     #   mlflow-tracing
     #   opentelemetry-exporter-otlp-proto-common
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-sdk==1.45.3
+opentelemetry-sdk==1.46.1
     # via
     #   -r requirements.in
     #   mlflow-skinny
