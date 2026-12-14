@@ -17,6 +17,7 @@ import json
 import re
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -121,12 +122,16 @@ class LiveContacts:
     reads, and raises `AttemptFailed` when the client raises (a read timeout is MCPError -32001). The retry is the
     assistant's tool step, so each attempt has its own span and the clock moves between them. `timer_ns` measures a
     call that answers, where it runs (the recorder passes `time.perf_counter_ns`); with none, that duration is 0.
+
+    `calls` pairs each attempt's start on the machine's clock with its virtual time. The SDK stamps the client span and
+    the server's spans from the machine's clock, so the pair is what moves them onto the message's clock (`dayrun`).
     """
 
     def __init__(self, clock: VirtualClock, spans_path: str | Path | None = None, timer_ns=None,
                  otlp_endpoint: str | None = None):
         self._clock = clock
         self._timer_ns = timer_ns
+        self.calls: list[tuple[int, int]] = []  # each attempt: (the machine's time at its start, its virtual time)
         env = {}
         if spans_path is not None:
             env[SPANS_ENV] = str(spans_path)
@@ -206,6 +211,7 @@ class LiveContacts:
     def find(self, user_id: str, name: str) -> ContactReply:
         started = self._timer_ns() if self._timer_ns is not None else 0
         now = self._clock.now_ns
+        self.calls.append((time.time_ns(), now))  # read before the call, so every span of the attempt starts after it
         future = asyncio.run_coroutine_threadsafe(
             self._call(user_id, name, now, inject.contact_fault(now)), self._loop)
         try:
