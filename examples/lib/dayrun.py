@@ -4,12 +4,14 @@
 starting at its arrival, and returns what each message did. `run_dev_day()` is `run_day` for the dev day, so chapter 1's
 examples are unchanged. `run_day_traced` is the same replay with its spans kept, and `live=True` (the default) sends
 `find_contact` to one contacts server over stdio for the whole run, started once inside a "contacts startup" span.
-Each message's `tools/call` joins that message's trace. With `otlp_endpoint`, both processes export to that endpoint. `recorded_gap_ns()`
-reads the recorder's own offsets, which the replay does not keep. The examples in chapter 1 depend on the signatures of
-`run_dev_day`, `Run` and `recorded_gap_ns`.
+Each message's `tools/call` joins that message's trace, and its spans are moved onto that message's clock. With
+`otlp_endpoint`, both processes export to that endpoint, and nothing is moved. `recorded_gap_ns()` reads the recorder's
+own offsets, which the replay does not keep. The examples in chapter 1 depend on the signatures of `run_dev_day`, `Run`
+and `recorded_gap_ns`.
 """
 import json
 import tempfile
+from bisect import bisect_right
 from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +30,8 @@ from lib.ids import SequentialIds
 from lib.replay import Replay, ReplayContacts
 from lib.tools import IncidentMarker, LiveContacts, Tools
 from lib.tracing import make_provider
+
+MCP_SDK_SCOPE = "mcp-python-sdk"  # the scope of the client span the MCP SDK makes for each call, on the machine's clock
 
 DAY, RELEASE = "2026-12-07", RELEASES["r0"]     # the dev day; the release the recording was made with
 DATA = Path(__file__).resolve().parents[1] / "data" / "recorded"
@@ -75,7 +79,11 @@ def run_day(day: str, message_ids=None) -> list[Run]:
 class Traced:
     """A replay with its spans. `runs` is what `run_day` gives. `spans` are the rows (lib.export.spans_to_rows) of the
     assistant's spans and the SDK's client spans; `server` are the contacts server's rows, in the same shape, read after
-    its process exited. `server` is empty when the replay was not live, or when the server exported over OTLP."""
+    its process exited. `server` is empty when the replay was not live, or when the server exported over OTLP.
+
+    Every row of a `find_contact` call is on its message's virtual clock (`_on_virtual_time`), so a trace's times can be
+    compared across the two processes. A run that exports over OTLP is the exception: its rows keep the times the SDK
+    gave them, as the receiver stored them."""
 
     runs: list[Run]
     spans: list[dict]
@@ -94,6 +102,11 @@ def run_day_traced(day: str, message_ids=None, *, backend=None, live: bool = Tru
     and exports its own, so both processes' spans reach one receiver. A live run sets the process's global tracer
     provider, so the SDK's client spans reach `spans`; OpenTelemetry takes one such provider per process, so a second
     live run raises. Span IDs are sequential, and no ID or time from the server's clock is printed by the examples.
+
+    The SDK stamps the spans of a live call (its client span here, and the server's spans) from the machine's clock,
+    which the assistant's spans never read. The rows returned have those spans moved onto the message's virtual clock:
+    each keeps its real offset from the start of its attempt. With `otlp_endpoint` nothing is moved: a span is exported
+    as it ends, with the time the SDK gave it, and the rows returned stay equal to the spans the receiver was sent.
 
     `meter_provider` gives the assistant its live meter (its token metrics and durations, recorded as each operation
     ends). `after_message` is called with each message's `Run` once it is handled, so an example can read the meter at
@@ -140,7 +153,34 @@ def run_day_traced(day: str, message_ids=None, *, backend=None, live: bool = Tru
                 shared.close()  # ends the session and the server, so the server's file is complete
         if live and spans_file.exists():
             server = [json.loads(line) for line in spans_file.read_text(encoding="utf-8").splitlines()]
-    return Traced(runs, spans_to_rows(exporter), server)
+    rows = spans_to_rows(exporter)
+    if live and otlp_endpoint is None:  # with an endpoint, the rows stay equal to the spans the receiver was sent
+        rows = [_on_virtual_time(row, shared.calls) if row["scope"] == MCP_SDK_SCOPE else row for row in rows]
+        rows.sort(key=lambda row: (row["trace_seq"], row["start_ns"], row["span_seq"]))  # spans_to_rows' order, again
+        server = [_on_virtual_time(row, shared.calls) for row in server]
+    return Traced(runs, rows, server)
+
+
+def _on_virtual_time(row: dict, calls: list[tuple[int, int]]) -> dict:
+    """The row of a span the machine's clock stamped, moved onto the virtual clock of the attempt it belongs to.
+
+    `calls` holds each attempt's start on both clocks, in order (`LiveContacts.calls`). A span belongs to the last
+    attempt that started before it did. Its times move by the difference between that attempt's two starts, so the span
+    keeps its real offset from the attempt's start and its real duration. A span from before the first attempt (the
+    startup's discovery calls) is left alone: its whole trace is on the machine's clock.
+
+    Why: the assistant's spans are on a virtual day. Left on the machine's clock, a call's spans would fall before or
+    after their own parent, depending on the day the example runs.
+    """
+    attempt = bisect_right([machine_ns for machine_ns, _ in calls], row["start_ns"]) - 1
+    if attempt < 0:
+        return row
+    machine_ns, virtual_ns = calls[attempt]
+    shift = virtual_ns - machine_ns
+    moved = dict(row, start_ns=row["start_ns"] + shift, end_ns=row["end_ns"] + shift)
+    if "events" in row:
+        moved["events"] = [dict(event, time_ns=event["time_ns"] + shift) for event in row["events"]]
+    return moved
 
 
 def _start_contacts(tracer, day: str, spans_file: Path, otlp_endpoint: str | None) -> LiveContacts:
