@@ -513,7 +513,7 @@ sqlparse==0.6.1
     # via
     #   -r requirements.in
     #   mlflow-skinny
-sse-starlette==3.7.0
+sse-starlette==4.0.0
     # via
     #   -r requirements.in
     #   mcp
