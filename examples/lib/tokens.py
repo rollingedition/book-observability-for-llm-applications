@@ -47,7 +47,8 @@ class LocaleCounter:
         expected = pin["files"]["tokenizer.json"]["sha256"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise ValueError("the cached tokenizer.json is not the file models.toml pins")
-        self._tokenizer = Tokenizer.from_file(str(path))
+        # A `Tokenizer` is the file's specification; `compile()` builds the one that encodes, with the file's normalizer.
+        self._tokenizer = Tokenizer.from_file(str(path)).compile()
 
     def count(self, text: str) -> int:
         """Tokens in `text` by the file's tokenizer, with its NFC normalizer applied."""
