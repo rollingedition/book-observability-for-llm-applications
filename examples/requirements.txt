@@ -83,7 +83,7 @@ contourpy==1.4.0
     # via
     #   -r requirements.in
     #   matplotlib
-cryptography==50.0.2
+cryptography==51.0.1
     # via
     #   -r requirements.in
     #   google-auth
@@ -267,13 +267,13 @@ mcp-types==2.3.0
     # via
     #   -r requirements.in
     #   mcp
-mlflow==3.18.2
+mlflow==3.19.0
     # via -r requirements.in
-mlflow-skinny==3.18.2
+mlflow-skinny==3.19.0
     # via
     #   -r requirements.in
     #   mlflow
-mlflow-tracing==3.18.2
+mlflow-tracing==3.19.0
     # via
     #   -r requirements.in
     #   mlflow
