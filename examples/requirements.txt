@@ -267,7 +267,7 @@ mcp-types==2.3.0
     # via
     #   -r requirements.in
     #   mcp
-mlflow==3.18.2
+mlflow==3.19.0
     # via -r requirements.in
 mlflow-skinny==3.18.2
     # via
