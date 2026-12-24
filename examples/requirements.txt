@@ -273,7 +273,7 @@ mlflow-skinny==3.18.2
     # via
     #   -r requirements.in
     #   mlflow
-mlflow-tracing==3.18.2
+mlflow-tracing==3.19.0
     # via
     #   -r requirements.in
     #   mlflow
