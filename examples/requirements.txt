@@ -83,7 +83,7 @@ contourpy==1.4.0
     # via
     #   -r requirements.in
     #   matplotlib
-cryptography==50.0.2
+cryptography==51.0.1
     # via
     #   -r requirements.in
     #   google-auth
