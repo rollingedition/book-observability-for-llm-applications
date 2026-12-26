@@ -261,9 +261,9 @@ matplotlib==3.11.2
     # via
     #   -r requirements.in
     #   mlflow
-mcp==2.3.0
+mcp==2.4.1
     # via -r requirements.in
-mcp-types==2.3.0
+mcp-types==2.4.1
     # via
     #   -r requirements.in
     #   mcp
