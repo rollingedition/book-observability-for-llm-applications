@@ -12,4 +12,4 @@ time of the slowest message dropped for the budget: 22,622.1 ms
 messages over the expensive threshold with no error or slow time, incident day: 0
 messages over the expensive threshold with no error or slow time, baseline day 1: 0
 bytes per message without content, baseline day 1: 2,831
-bytes kept under the budget, of the incident day's bytes: 42.6%
+bytes kept under the budget, of the incident day's bytes: 42.7%
