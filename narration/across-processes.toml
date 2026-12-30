@@ -53,6 +53,7 @@ say = "The code replays one incident-day message with the contacts server inside
 "SEP-414" = "S E P 414"
 "ContextVar" = "context var"
 "MCPError" = "M C P error"
+"RequestTimeoutError" = "request timeout error"
 "TimeoutError" = "timeout error"
 "{mcp.method.name} {target}" = "method name, then target"
 

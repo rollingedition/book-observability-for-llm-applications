@@ -1,7 +1,7 @@
 """Replay incident-day message 16297 with the live contacts server, inside the injected timeout window. Each attempt of
-find_contact is its own execute_tool span. The first raises MCPError with code -32001, the SDK's code for a read timeout,
-which the MCP spec does not assign: that span ends ERROR, with error.type MCPError and an exception event. The retry starts
-2.5 s later, times out too, and the tool step gives up."""
+find_contact is its own execute_tool span. The first raises RequestTimeoutError, the SDK's subclass of MCPError for a read
+timeout, with code -32001, which the MCP spec does not assign: that span ends ERROR, with error.type RequestTimeoutError
+and an exception event. The retry starts 2.5 s later, times out too, and the tool step gives up."""
 from lib.dayrun import run_day_traced
 from lib.tools import TIMEOUT_CODE
 
@@ -12,7 +12,7 @@ attempts = sorted((r for r in traced.spans if r["name"] == "execute_tool find_co
 injected = [r for r in traced.server if r["name"] == "tools/call find_contact" and "ambrewick.incident.id" in r["attributes"]]
 first, second = attempts
 assert len(attempts) == 2 and outcome.source == "model"  # the retry times out too, and the answer comes from the model
-assert all(a["status"] == "ERROR" and a["attributes"]["error.type"] == "MCPError" for a in attempts)
+assert all(a["status"] == "ERROR" and a["attributes"]["error.type"] == "RequestTimeoutError" for a in attempts)
 assert first["attributes"]["ambrewick.mcp.error_code"] == TIMEOUT_CODE
 assert len(injected) == 2 and all(r["attributes"]["ambrewick.incident.injected"] is True for r in injected)
 print("injected incident, ID:", injected[0]["attributes"]["ambrewick.incident.id"])

@@ -119,7 +119,7 @@ class LiveContacts:
     can serve several messages, each with its own clock (`run_day_traced`).
 
     `find` is one attempt: it sends the clock's virtual time under `VIRTUAL_TIME_META`, which the server's fault hook
-    reads, and raises `AttemptFailed` when the client raises (a read timeout is MCPError -32001). The retry is the
+    reads, and raises `AttemptFailed` when the client raises (a read timeout is RequestTimeoutError -32001). The retry is the
     assistant's tool step, so each attempt has its own span and the clock moves between them. `timer_ns` measures a
     call that answers, where it runs (the recorder passes `time.perf_counter_ns`); with none, that duration is 0.
 
