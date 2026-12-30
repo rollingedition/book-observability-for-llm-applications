@@ -10,7 +10,7 @@ Either way the processor is synchronous, so every span is sent or written before
 
 Fault hook: the client sends the request's virtual time in `_meta` under `inject.VIRTUAL_TIME_META`. If an injected
 window is open at that time, the tool fails as the schedule says:
-- `contacts-timeout`: the tool sleeps past the client's read timeout, so the client raises `MCPError` -32001;
+- `contacts-timeout`: the tool sleeps past the client's read timeout, so the client raises `RequestTimeoutError` -32001;
 - `mcp-error`: the tool raises, so the client gets an error result (`isError`).
 Both are labelled `ambrewick.incident.injected = true` on the server's spans.
 """

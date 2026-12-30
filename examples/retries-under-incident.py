@@ -35,7 +35,7 @@ TIMEOUT = "inc-contacts-timeout"
 say(TIMEOUT, "window start (UTC)", schedule[TIMEOUT]["start"][11:16])
 say(TIMEOUT, "window end (UTC)", schedule[TIMEOUT]["end"][11:16])
 timeouts = sorted((row for row in finds if inside(TIMEOUT, row)
-                   and row["attributes"].get("error.type") == "MCPError"), key=lambda row: row["start_ns"])
+                   and row["attributes"].get("error.type") == "RequestTimeoutError"), key=lambda row: row["start_ns"])
 assert all(row["status"] == "ERROR" and row["attributes"]["ambrewick.mcp.error_code"] == -32001 for row in timeouts)
 assert all(row["end_ns"] - row["start_ns"] == REQUEST_TIMEOUT_NS for row in timeouts)  # each attempt waits the read timeout
 say(TIMEOUT, "attempts that time out", fmt_int(len(timeouts)))

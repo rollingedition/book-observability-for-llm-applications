@@ -33,6 +33,7 @@ say = "The code writes the incident day and baseline day 1 into two receiver fil
 "note 18" = "a note in the conventions"
 "_OTHER" = "other"
 "RateLimitError" = "rate limit error"
+"RequestTimeoutError" = "request timeout error"
 "ModelUnavailable" = "model unavailable"
 "ValidationError" = "validation error"
 "<tool_call>" = "tool call tag"
