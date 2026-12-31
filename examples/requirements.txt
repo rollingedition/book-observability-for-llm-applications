@@ -45,7 +45,7 @@ blinker==1.9.0
     # via
     #   -r requirements.in
     #   flask
-bm25s==0.3.17
+bm25s==0.3.18
     # via -r requirements.in
 cachetools==8.0.5
     # via
