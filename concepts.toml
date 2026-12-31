@@ -12,7 +12,7 @@ applies_to = ["opentelemetry-sdk"]
 example = "print-trace-tree"
 
 [concepts.relations]
-close-to = ["ai-agents/trace"]
+close-to = ["ai-agents/trace", "https://rollingedition.com/concepts/search-and-recommendation/trace"]
 
 [[concepts]]
 id = "utterance"
@@ -21,12 +21,18 @@ aliases = ["utterances"]
 definition = "A row of the dataset is an utterance"
 section = "one-message-one-trace"
 
+[concepts.relations]
+prerequisite-of = ["message"]
+
 [[concepts]]
 id = "message"
 term = "message"
 aliases = ["messages"]
 definition = "once an utterance is in the traffic it is a message"
 section = "one-message-one-trace"
+
+[concepts.relations]
+prerequisite-of = ["trace"]
 
 [[concepts]]
 id = "span"
@@ -39,6 +45,7 @@ example = "build-one-trace"
 [concepts.relations]
 part-of = ["trace"]
 close-to = ["artificial-intelligence/span"]
+prerequisite-of = ["span-processor", "instrumentation-scope", "manual-instrumentation", "backend", "exporter"]
 
 [[concepts]]
 id = "parent-span"
@@ -47,11 +54,19 @@ definition = "A span's parent is the span whose work it is part of"
 section = "spans-by-hand"
 example = "print-trace-tree"
 
+[concepts.relations]
+broader = ["span"]
+prerequisite-of = ["orphan", "parent-based-sampling"]
+
 [[concepts]]
 id = "span-context"
 term = "span context"
 definition = "its span context, chiefly the trace ID, span ID and trace flags, is what lets other code and other processes name it"
 section = "spans-by-hand"
+
+[concepts.relations]
+part-of = ["span"]
+prerequisite-of = ["context-propagation"]
 
 [[concepts]]
 id = "trace-id"
@@ -60,7 +75,7 @@ definition = "A trace ID is the number every span of one trace carries"
 section = "spans-by-hand"
 
 [concepts.relations]
-part-of = ["span-context"]
+part-of = ["span-context", "traceparent"]
 
 [[concepts]]
 id = "span-id"
@@ -69,13 +84,17 @@ definition = "a span ID is the number of one span"
 section = "spans-by-hand"
 
 [concepts.relations]
-part-of = ["span-context"]
+part-of = ["span-context", "traceparent"]
 
 [[concepts]]
 id = "attribute"
 term = "attribute"
 definition = "An attribute is a key and a value recorded on a span or a resource, such as `gen_ai.request.model`."
 section = "spans-by-hand"
+
+[concepts.relations]
+part-of = ["span", "resource"]
+prerequisite-of = ["semantic-convention", "requirement-level", "cardinality", "redaction"]
 
 [[concepts]]
 id = "resource"
@@ -84,6 +103,9 @@ definition = "The resource describes what made the telemetry and is the same on 
 section = "spans-by-hand"
 applies_to = ["opentelemetry-sdk"]
 example = "resource-and-schema"
+
+[concepts.relations]
+prerequisite-of = ["release-marker"]
 
 [[concepts]]
 id = "span-processor"
@@ -102,12 +124,18 @@ definition = "A span processor is called when each span starts and when it ends,
 section = "spans-by-hand"
 applies_to = ["opentelemetry-sdk"]
 
+[concepts.relations]
+implemented-by = ["opentelemetry-exporter-otlp-proto-http"]
+
 [[concepts]]
 id = "semantic-convention"
 term = "semantic convention"
 aliases = ["semantic conventions"]
 definition = "A semantic convention is a published name, type and meaning for a span, attribute or metric, so that any backend reads the same name the same way."
 section = "the-standard-at-v0-1-0"
+
+[concepts.relations]
+prerequisite-of = ["stability-status", "schema-url"]
 
 [[concepts]]
 id = "stability-status"
@@ -124,6 +152,9 @@ definition = "A requirement level says when an attribute must appear: required, 
 section = "requirement-levels"
 example = "validate-the-renamed-spans"
 
+[concepts.relations]
+part-of = ["semantic-convention"]
+
 [[concepts]]
 id = "span-kind"
 term = "span kind"
@@ -131,6 +162,9 @@ aliases = ["span kinds"]
 definition = "A span's kind says where its work ran: CLIENT for a call out of the process, SERVER for one received, INTERNAL for work inside"
 section = "span-kind-follows-the-process"
 example = "span-kinds-by-process"
+
+[concepts.relations]
+part-of = ["span"]
 
 [[concepts]]
 id = "inference-span"
@@ -205,6 +239,9 @@ definition = "An instrumentation library is a package that makes the telemetry f
 section = "a-call-through-the-client"
 example = "instrumented-chat-call"
 
+[concepts.relations]
+implemented-by = ["opentelemetry-instrumentation-genai-openai"]
+
 [[concepts]]
 id = "content-capture"
 term = "content capture"
@@ -212,6 +249,9 @@ definition = "Content capture is the instrumentation's switch for recording prom
 section = "the-capture-switch"
 applies_to = ["opentelemetry-instrumentation-genai-openai"]
 example = "capture-switch-names"
+
+[concepts.relations]
+part-of = ["instrumentation-library"]
 
 [[concepts]]
 id = "context-propagation"
@@ -249,6 +289,7 @@ example = "orphan-span-demo"
 
 [concepts.relations]
 contrasts-with = ["detached-root"]
+broader = ["span"]
 
 [[concepts]]
 id = "detached-root"
@@ -257,6 +298,9 @@ definition = "A span that starts a trace of its own this way is a detached root:
 section = "lost-context"
 example = "orphan-span-demo"
 
+[concepts.relations]
+broader = ["span"]
+
 [[concepts]]
 id = "token-count"
 term = "token count"
@@ -264,11 +308,18 @@ aliases = ["token counts"]
 definition = "A token count is the number of tokens a model reads or writes for one call, in that model's own vocabulary."
 section = "three-token-counts"
 
+[concepts.relations]
+computed-from = ["https://rollingedition.com/concepts/large-language-models/token"]
+
 [[concepts]]
 id = "input-tokens"
 term = "input tokens"
 definition = "Input tokens are the whole prompt the model read, cached part included"
 section = "three-token-counts"
+
+[concepts.relations]
+broader = ["token-count"]
+close-to = ["https://rollingedition.com/concepts/large-language-models/prompt-count"]
 
 [[concepts]]
 id = "cached-input-tokens"
@@ -276,11 +327,18 @@ term = "cached input tokens"
 definition = "cached input tokens are the part its cache held"
 section = "three-token-counts"
 
+[concepts.relations]
+part-of = ["input-tokens"]
+
 [[concepts]]
 id = "output-tokens"
 term = "output tokens"
 definition = "output tokens are what it wrote"
 section = "three-token-counts"
+
+[concepts.relations]
+broader = ["token-count"]
+close-to = ["https://rollingedition.com/concepts/large-language-models/completion-count"]
 
 [[concepts]]
 id = "cost"
@@ -289,13 +347,17 @@ definition = "A call's cost is its tokens priced by a named, dated price table"
 section = "cost-per-route"
 
 [concepts.relations]
-contrasts-with = ["ai-agents/cost"]
+contrasts-with = ["ai-agents/cost", "https://rollingedition.com/concepts/artificial-intelligence/machine-cost-per-message"]
+computed-from = ["token-count", "price-table"]
 
 [[concepts]]
 id = "cost-attribution"
 term = "cost attribution"
 definition = "cost attribution assigns each call's cost to the step, route and user that caused it"
 section = "cost-per-route"
+
+[concepts.relations]
+computed-from = ["cost"]
 
 [[concepts]]
 id = "price-table"
@@ -311,6 +373,9 @@ aliases = ["metrics"]
 definition = "A metric is a measurement the SDK aggregates over many operations and exports without each one's detail"
 section = "totals-from-metrics-not-spans"
 applies_to = ["opentelemetry-sdk"]
+
+[concepts.relations]
+contrasts-with = ["trace"]
 
 [[concepts]]
 id = "counter"
@@ -370,6 +435,7 @@ example = "prefill-generation-split"
 
 [concepts.relations]
 part-of = ["time-to-first-chunk"]
+same-as = ["https://rollingedition.com/concepts/prompt-engineering/prefill"]
 
 [[concepts]]
 id = "generation"
@@ -380,6 +446,7 @@ example = "prefill-generation-split"
 
 [concepts.relations]
 contrasts-with = ["prefill"]
+close-to = ["https://rollingedition.com/concepts/large-language-models/decoding"]
 
 [[concepts]]
 id = "percentile"
@@ -396,6 +463,9 @@ aliases = ["the tail"]
 definition = "the tail is the slowest few percent of messages"
 section = "tail-percentiles-with-intervals"
 
+[concepts.relations]
+measured-from = ["message"]
+
 [[concepts]]
 id = "interval"
 term = "interval"
@@ -405,13 +475,18 @@ section = "tail-percentiles-with-intervals"
 example = "percentiles-by-route"
 
 [concepts.relations]
-close-to = ["artificial-intelligence/interval"]
+close-to = ["artificial-intelligence/interval", "https://rollingedition.com/concepts/document-parsing/interval", "https://rollingedition.com/concepts/model-evaluation/bootstrap-interval"]
+computed-from = ["message"]
+broader = ["https://rollingedition.com/concepts/artificial-intelligence/percentile-bootstrap"]
 
 [[concepts]]
 id = "span-status"
 term = "span status"
 definition = "A span's status is unset, ok or error."
 section = "how-a-span-records-failure"
+
+[concepts.relations]
+part-of = ["span"]
 
 [[concepts]]
 id = "error-type"
@@ -420,6 +495,9 @@ aliases = ["error type"]
 definition = "`error.type` names the error: the class name the package writes, or a registry value where one exists, so failures can be counted by kind."
 section = "how-a-span-records-failure"
 example = "error-status-by-step"
+
+[concepts.relations]
+broader = ["attribute"]
 
 [[concepts]]
 id = "finish-reason"
@@ -497,7 +575,7 @@ section = "service-level-objectives"
 example = "burn-rate-by-window"
 
 [concepts.relations]
-computed-from = ["error-budget"]
+computed-from = ["error-budget", "failed-message"]
 
 [[concepts]]
 id = "release-marker"
@@ -505,6 +583,9 @@ term = "release marker"
 definition = "A release is marked by `service.version` on the resource and `gen_ai.prompt.version` on the inference span"
 section = "release-markers-in-the-spans"
 example = "release-markers-query"
+
+[concepts.relations]
+prerequisite-of = ["paired-comparison"]
 
 [[concepts]]
 id = "prompt-version"
@@ -515,6 +596,8 @@ example = "release-markers-query"
 
 [concepts.relations]
 prerequisite-of = ["paired-comparison"]
+part-of = ["release-marker"]
+broader = ["attribute"]
 
 [[concepts]]
 id = "paired-comparison"
@@ -524,7 +607,9 @@ section = "paired-comparison-on-messages"
 example = "paired-latency-and-tokens"
 
 [concepts.relations]
-close-to = ["artificial-intelligence/paired-comparison"]
+close-to = ["artificial-intelligence/paired-comparison", "https://rollingedition.com/concepts/prompt-engineering/paired-comparison", "https://rollingedition.com/concepts/model-evaluation/paired-comparison"]
+prerequisite-of = ["regression-gate"]
+contrasts-with = ["https://rollingedition.com/concepts/artificial-intelligence/unpaired-comparison"]
 
 [[concepts]]
 id = "regression"
@@ -532,6 +617,10 @@ term = "regression"
 definition = "A regression is a release's change that makes a trace-derived number worse than its limit allows, judged by the end of its interval nearest the limit."
 section = "the-ci-gate"
 example = "gate-on-prompt-release"
+
+[concepts.relations]
+computed-from = ["interval"]
+prerequisite-of = ["regression-gate"]
 
 [[concepts]]
 id = "regression-gate"
@@ -542,6 +631,7 @@ example = "gate-on-prompt-release"
 
 [concepts.relations]
 close-to = ["llm-evaluation/gate"]
+contrasts-with = ["https://rollingedition.com/concepts/llm-evaluation/regression-gate", "https://rollingedition.com/concepts/llm-evaluation/naive-gate", "https://rollingedition.com/concepts/llm-evaluation/code-check"]
 
 [[concepts]]
 id = "head-sampling"
@@ -553,6 +643,8 @@ example = "head-sample-ratio"
 
 [concepts.relations]
 contrasts-with = ["tail-sampling"]
+prerequisite-of = ["parent-based-sampling"]
+implemented-by = ["opentelemetry-sdk"]
 
 [[concepts]]
 id = "parent-based-sampling"
@@ -562,12 +654,18 @@ section = "parent-based-sampling"
 applies_to = ["opentelemetry-sdk"]
 example = "parent-based-follows-root"
 
+[concepts.relations]
+implemented-by = ["opentelemetry-sdk"]
+
 [[concepts]]
 id = "tail-sampling"
 term = "tail sampling"
 definition = "Tail sampling decides once the whole trace is in, by what it holds."
 section = "tail-sampling"
 example = "tail-rule-keeps-errors"
+
+[concepts.relations]
+computed-from = ["trace"]
 
 [[concepts]]
 id = "sampling-ratio"
@@ -587,6 +685,7 @@ example = "estimate-totals-error"
 
 [concepts.relations]
 computed-from = ["sampling-ratio"]
+contrasts-with = ["counter"]
 
 [[concepts]]
 id = "retention"
@@ -614,6 +713,7 @@ example = "leak-with-capture-on"
 
 [concepts.relations]
 close-to = ["data-governance/personal-data"]
+part-of = ["utterance"]
 
 [[concepts]]
 id = "redaction"
@@ -622,6 +722,9 @@ aliases = ["redact", "redacting"]
 definition = "Redaction replaces a personal value in a span's attributes or events with a placeholder before the span is stored: in the process that made it, or where every service's spans pass."
 section = "redaction-as-defence-in-depth"
 example = "redact-and-hash"
+
+[concepts.relations]
+contrasts-with = ["https://rollingedition.com/concepts/data-governance/redact"]
 
 [[concepts]]
 id = "keyed-pseudonym"
@@ -633,6 +736,8 @@ example = "redact-and-hash"
 
 [concepts.relations]
 close-to = ["data-governance/keyed-pseudonym"]
+part-of = ["redaction"]
+computed-from = ["https://rollingedition.com/concepts/data-engineering/hmac"]
 
 [[concepts]]
 id = "external-content-reference"
@@ -642,12 +747,19 @@ definition = "An external content reference puts a pointer in the span, a `*_ref
 section = "keep-content-by-reference"
 example = "content-by-reference"
 
+[concepts.relations]
+contrasts-with = ["redaction"]
+implemented-by = ["opentelemetry-instrumentation-genai-openai"]
+
 [[concepts]]
 id = "otlp"
 term = "OTLP"
 definition = "OTLP is OpenTelemetry's protocol for sending telemetry to a receiver."
 section = "otlp-over-http"
 example = "otlp-export-loopback"
+
+[concepts.relations]
+implemented-by = ["opentelemetry-exporter-otlp-proto-http"]
 
 [[concepts]]
 id = "collector"
@@ -664,3 +776,6 @@ id = "backend"
 term = "backend"
 definition = "A backend stores spans and answers queries over them."
 section = "otlp-over-http"
+
+[concepts.relations]
+prerequisite-of = ["retention"]
