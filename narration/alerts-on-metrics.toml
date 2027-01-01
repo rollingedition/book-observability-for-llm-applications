@@ -42,6 +42,7 @@ say = "The table sets the three incident windows side by side. For each it gives
 "86400 s" = "eighty-six thousand four hundred seconds"
 "60 s" = "sixty seconds"
 "p95" = "p ninety-five"
+"SLO" = "S L O"
 "SLOs" = "S L Os"
 
 [words]

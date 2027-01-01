@@ -10,7 +10,7 @@ Ambrewick's assistant calls its model through the `openai` client library, and t
 
 ## A call through the client {#a-call-through-the-client}
 
-There are two ways to get a span for a model call. Manual instrumentation is spans your code makes; automatic instrumentation collects telemetry with no change to the application's source code. Chapter 1 used the first kind. This section uses an instrumentation library. An instrumentation library is a package that makes the telemetry for another library's calls: one call in the start-up code installs it, and the zero-code agent, `opentelemetry-instrument`, loads the same package with no change to the calls.
+There are two ways to get a span for a model call. Manual instrumentation is code you write in your own application to record telemetry, such as the timed records called spans. It can cover steps particular to your app, which automatic instrumentation of libraries can't see. The other way needs none of that code. Automatic instrumentation collects telemetry from an application with no change to its source code, for example through a program that starts the app and patches the libraries it calls. Chapter 1 used the first kind. This section uses an instrumentation library. An instrumentation library is a package that records telemetry for the calls made through another library, such as an HTTP client or a model provider's client. It saves you from writing a span around each call yourself. One call in the start-up code installs it, and the zero-code agent, `opentelemetry-instrument`, loads the same package with no change to the calls.
 
 [Example: instrumented-chat-call](../examples/instrumented-chat-call.py)
 
@@ -78,7 +78,7 @@ For this book we use the first package. It is the one the pins hold, and its nam
 
 ## The capture switch {#the-capture-switch}
 
-Content capture is the instrumentation's switch for recording prompts and replies themselves, and it is off, `NO_CONTENT`, unless set. The first package's default is `NO_CONTENT` and the second's is `false`; Traceloop's 0.63.1 wheel turns it on ([Three packages called openai](#the-three-openai-packages)).
+Content capture is a setting in tools that monitor language model applications: when on, they record the full text of prompts and replies, not only timings and token counts. It is often off by default because that text can hold personal data. Here the setting is an environment variable that each instrumentation package reads. The first package's default is `NO_CONTENT` and the second's is `false`, and both mean off; Traceloop's 0.63.1 wheel turns capture on ([Three packages called openai](#the-three-openai-packages)).
 
 The GenAI conventions v0.1.0 spans page says the switch MUST be named `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`, and the first package departs from that MUST. It reads a different variable, `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`, and reads the spec's name nowhere. The next run shows what that does. It sets the spec's name to `SPAN_ONLY` and makes one call. Then it does the same with the package's own name, as a control, and counts the content attributes each call's span holds.
 
