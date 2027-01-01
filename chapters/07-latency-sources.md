@@ -12,7 +12,9 @@ The chapter builds the chain of calls that sets a message's end, the split of ea
 
 ## The critical path sets the end time {#the-critical-path}
 
-A message's trace is a tree of timed spans, and the root span ends when the reply goes out. Most spans sit inside the root, and most of them do not set that end. To find the ones that do, walk back from the root's end: take the child that ends last, then the child that ends last before that child starts, and keep going until the walk reaches the root's start. The critical path is the chain of spans that sets a message's end time; shortening any other span doesn't end the message sooner. Shorten a span on the chain and the message gets shorter, until another chain becomes the longer one.
+A message's trace is a tree of timed spans, and the root span ends when the reply goes out. Most spans sit inside the root, and most of them do not set that end. To find the ones that do, walk back from the root's end: take the child that ends last, then the child that ends last before that child starts, and keep going until the walk reaches the root's start.
+
+The spans on that walk are the message's critical path. The critical path is the chain of steps in a trace that determines when the whole request finishes. Making any step outside it faster doesn't make the request finish sooner, so it shows where speeding things up is worthwhile. Shorten a span on the chain and the message gets shorter, until another chain becomes the longer one.
 
 [Example: critical-path-one-message](../examples/critical-path-one-message.py)
 
@@ -26,7 +28,7 @@ Overlap is the case a replay cannot show. No recorded message has two calls runn
 
 ## Time to first chunk {#time-to-first-chunk}
 
-The answer calls hold most of the path, so the next question is where inside a call the time goes. Time to first chunk is the time from sending a model call to receiving the first streamed piece of its reply. The conventions at tag {{out:validate-the-spans:GenAI conventions version}} measure that wait with the metric `gen_ai.client.inference.time_to_first_chunk`, which is a [histogram](#totals-from-metrics-not-spans) in seconds, on streaming calls only and only when a chunk arrives. The span attribute `gen_ai.response.time_to_first_chunk` measures from the start of the logical operation, before authentication and the first attempt, so a hosted client's [retries](#retries-under-a-timeout) count toward it. [Chapter 3's name table](#hand-made-against-instrumented) maps the package's name for the metric to the standard's.
+The answer calls hold most of the path, so the next question is where inside a call the time goes. Time to first chunk is the time from sending a call to a language model to receiving the first streamed piece of its reply, which may hold several tokens. It is roughly how long a user waits before the answer starts to appear. The conventions at tag {{out:validate-the-spans:GenAI conventions version}} measure that wait with the metric `gen_ai.client.inference.time_to_first_chunk`, which is a [histogram](#totals-from-metrics-not-spans) in seconds, on streaming calls only and only when a chunk arrives. The span attribute `gen_ai.response.time_to_first_chunk` measures from the start of the logical operation, before authentication and the first attempt, so a hosted client's [retries](#retries-under-a-timeout) count toward it. [Chapter 3's name table](#hand-made-against-instrumented) maps the package's name for the metric to the standard's.
 
 The numbers in this section come from the recorder, not from the metric, which these examples do not run. The recorder timed the first stream event of each streamed reply, which this runtime sends together with the first content. A local model has no authentication step to add.
 
@@ -46,7 +48,9 @@ The messages route needs the most care. Its median first chunk is {{out:time-to-
 
 ## Prefill against generation {#prefill-against-generation}
 
-The first chunk waits on the prompt, so the next question is how much of that wait is reading the prompt and how much is something else. Prefill is the model reading the prompt; generation is it writing the reply, one token at a time. Serving papers for GPUs make the same split: prefill keeps the compute busy, and each decoding step leaves most of it idle ([Agrawal et al., Sarathi-Serve](https://www.usenix.org/conference/osdi24/presentation/agrawal), OSDI 2024; [Yu et al., Orca](https://www.usenix.org/conference/osdi22/presentation/yu), OSDI 2022, for one output token per iteration).
+The first chunk waits on the prompt, so the next question is how much of that wait is reading the prompt and how much is something else. Prefill is the first phase of generating a reply, in which a language model processes the whole prompt before it writes the first new token. A long prompt makes prefill, and so the wait for that token, longer.
+
+The rest of the call is generation. Generation is a language model writing text one token, a word or piece of a word, at a time. It gives each possible next token a probability, picks one, adds it to the text and repeats until an end mark or a length limit. Serving papers for GPUs make the same split: prefill keeps the compute busy, and each decoding step leaves most of it idle ([Agrawal et al., Sarathi-Serve](https://www.usenix.org/conference/osdi24/presentation/agrawal), OSDI 2024; [Yu et al., Orca](https://www.usenix.org/conference/osdi22/presentation/yu), OSDI 2022, for one output token per iteration).
 
 The counts in this section need no new definition. [Chapter 6](#three-token-counts) says where input and output tokens come from, and [its cached-input section](#cached-prompt-tokens) says how the cached share is derived. The tokens evaluated are what remains of the input once the cached prefix is taken away, which is the input the model actually read.
 
@@ -84,7 +88,9 @@ Prefill follows tokens evaluated rather than input. Across baseline day 1's answ
 
 ## Tail percentiles with intervals {#tail-percentiles-with-intervals}
 
-The medians so far leave out the messages that wait longest, and those are the ones a tail percentile is for. This book uses the nearest rank. The p-th percentile is the value at sorted position ceil(p/100 × n); the tail is the slowest few percent of messages. Sort the n values, count to position ceil(p/100 × n), and take the value there. It always returns a message that occurred.
+The medians so far leave out the messages that wait longest, and those are the ones a tail percentile is for. Tail latency is the response time of the slowest few percent of requests, often given as the 95th or 99th percentile. It can be long even when the typical response is fast. Here the requests are the day's messages, and the slowest few percent of them are the tail.
+
+A percentile is the value that a given share of readings fall at or below: 95% of requests finish within the p95 latency. High percentiles of response time show the slow cases that an average hides. This book uses the nearest rank: sort the n values, count to position ceil(p/100 × n), and take the value there. It always returns a message that occurred.
 
 [Chapter 1](#whats-rough) said that twenty messages cannot support a tail percentile. Two hundred can, with an interval beside it, and every percentile in this chapter states its count, n. A percentile of seven messages is a different kind of number from one of 200, and the output shows which.
 
@@ -106,7 +112,7 @@ The all-routes median, {{out:percentiles-by-route:all routes, median}}, is lower
 
 {{fig:latency-tail-by-route}} draws each route's median and 95th percentile, with the interval on the 95th percentile as a bar. The top row is all routes together. Read the answering routes' bars against one another. Most of their intervals overlap, and the messages interval overlaps calendar's, as the example asserts. The {{out:percentiles-by-route:routes under 20 messages, count}} routes under 20 messages have bars that end at their own largest message. The fallback bar is far shorter than the rest. So the tail depends on whether the route answers, and the count decides how sure the reader can be of where a route's tail sits.
 
-The interval is a percentile bootstrap, and this is the one place the chapter builds it. An interval says how far a number would move had the day brought other messages drawn the same way; here, the middle 95% of 2,000 bootstrap resamples of messages. The question behind it is whether another day's 95th percentile would be the same. The interval answers that only for a day drawn the same way. A different day, a release or a load lies outside what it covers.
+An interval, short for confidence interval, is a range of plausible values for the true figure behind a measurement, such as a system's pass rate. It allows for chance in which cases were sampled, and a wider range means less certainty. The kind used here is a percentile bootstrap, and this is the one place the chapter builds it. It says how far a number would move had the day brought other messages drawn the same way, and it is the middle 95% of 2,000 bootstrap resamples of messages. The question behind it is whether another day's 95th percentile would be the same. The interval answers that only for a day drawn the same way. A different day, a release or a load lies outside what it covers.
 
 For each route, the code draws as many messages as the route has, with replacement, takes the 95th percentile of that resample, and repeats the draw 2,000 times with the seed 20261207. The interval is the 50th and the 1,950th of the 2,000 results, which bracket 95% of them. [Efron](https://doi.org/10.1214/aos/1176344552) introduced the bootstrap in 1979, and [Evaluating LLM Applications](https://rollingedition.com/evaluating-llm-applications/s/bootstrap-over-items) uses the same method over items. Here the unit is the message, not the span, because the spans of one message are not independent of one another.
 
@@ -116,7 +122,7 @@ The same bootstrap applies to any statistic taken per message, such as the share
 
 ## Histogram buckets and what they hide {#histogram-buckets-and-what-they-hide}
 
-A histogram keeps no messages, only counts. A bucket counts the values between two edges, so a percentile read from buckets is known only to within its bucket. The GenAI conventions at tag {{out:bucket-edges-hide-tail:GenAI conventions version}} say the boundaries SHOULD be these, in seconds, for their duration histograms, the agent's `gen_ai.client.invoke_agent.duration` included. The book uses them for message time, the duration this chapter measures: {{out:bucket-edges-hide-tail:bucket boundaries, GenAI conventions, seconds}}. A service exports the edges its configuration sets, which may not be these.
+A histogram keeps no messages, only counts. A histogram bucket is one of the ranges that a histogram sorts values into, such as 5 to 10 seconds, and it keeps only how many fell between its two edges. So a percentile read from buckets is known only to within one of them. The GenAI conventions at tag {{out:bucket-edges-hide-tail:GenAI conventions version}} say the boundaries SHOULD be these, in seconds, for their duration histograms, the agent's `gen_ai.client.invoke_agent.duration` included. The book uses them for message time, the duration this chapter measures: {{out:bucket-edges-hide-tail:bucket boundaries, GenAI conventions, seconds}}. A service exports the edges its configuration sets, which may not be these.
 
 [Example: bucket-edges-hide-tail](../examples/bucket-edges-hide-tail.py)
 
